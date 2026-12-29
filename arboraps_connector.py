@@ -83,9 +83,13 @@ class ArborApsConnector(BaseConnector):
         self._verify_server_cert = requested_verify_server_cert or not allow_insecure_tls
 
         if not requested_verify_server_cert and not allow_insecure_tls:
-            self.save_progress("Certificate verification was enabled because disabling it now requires the explicit insecure TLS opt-out")
+            self.save_progress(
+                "Certificate verification was enabled because disabling it now requires the explicit insecure TLS opt-out"
+            )
         elif not self._verify_server_cert:
-            self.save_progress("Warning: TLS certificate verification is explicitly disabled for this asset")
+            self.save_progress(
+                "Warning: TLS certificate verification is explicitly disabled for this asset"
+            )
 
         # Custom validation for IP address
         self.set_validator(ARBORAPS_TA_PARAM_IP, self._is_ip)
@@ -128,7 +132,12 @@ class ArborApsConnector(BaseConnector):
         if response.status_code == 200:
             return RetVal(phantom.APP_SUCCESS, {})
 
-        return RetVal(action_result.set_status(phantom.APP_ERROR, "Empty response and no information in the header"), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR, "Empty response and no information in the header"
+            ),
+            None,
+        )
 
     def _process_html_response(self, response, action_result):
         """This function is used to process html response.
@@ -168,7 +177,12 @@ class ArborApsConnector(BaseConnector):
         try:
             resp_json = response.json()
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"
+                ),
+                None,
+            )
 
         if 200 <= response.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
@@ -180,7 +194,9 @@ class ArborApsConnector(BaseConnector):
 
         if isinstance(resp_json, dict):
             for item in resp_json.get("errors"):
-                message = "Error from server. Status Code: {} Data from server: {}".format(response.status_code, item.get("message"))
+                message = "Error from server. Status Code: {} Data from server: {}".format(
+                    response.status_code, item.get("message")
+                )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -240,12 +256,24 @@ class ArborApsConnector(BaseConnector):
         try:
             request_func = getattr(self._session, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         try:
-            r = request_func(f"{self._server_url}{endpoint}", verify=self._verify_server_cert, data=data, params=params)
+            r = request_func(
+                f"{self._server_url}{endpoint}",
+                verify=self._verify_server_cert,
+                data=data,
+                params=params,
+            )
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {e!s}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {e!s}"
+                ),
+                resp_json,
+            )
 
         # In case of login, check for successful login
         if endpoint == ARBORAPS_TA_REST_LOGIN:
@@ -254,7 +282,11 @@ class ArborApsConnector(BaseConnector):
                 # In case of invalid credential
                 if "Username\nPassword\nLog In\n" in action_result.get_message():
                     return RetVal(
-                        action_result.set_status(phantom.APP_ERROR, "Error Connecting to server. Details: Invalid Credentials"), resp_json
+                        action_result.set_status(
+                            phantom.APP_ERROR,
+                            "Error Connecting to server. Details: Invalid Credentials",
+                        ),
+                        resp_json,
                     )
 
                 # Return success
@@ -298,7 +330,9 @@ class ArborApsConnector(BaseConnector):
         action_result = ActionResult()
 
         # Make REST call
-        ret_val, _ = self._make_rest_call(endpoint=ARBORAPS_TA_REST_LOGOUT, action_result=action_result)
+        ret_val, _ = self._make_rest_call(
+            endpoint=ARBORAPS_TA_REST_LOGOUT, action_result=action_result
+        )
 
         # Something went wrong
         if phantom.is_fail(ret_val):
@@ -349,7 +383,11 @@ class ArborApsConnector(BaseConnector):
             return action_result.get_status()
 
         # Prepare endpoint
-        endpoint = ARBORAPS_TA_REST_BLOCKLISTED_HOSTS if param["list"] == "blocklist" else ARBORAPS_TA_REST_ALLOWLISTED_HOSTS
+        endpoint = (
+            ARBORAPS_TA_REST_BLOCKLISTED_HOSTS
+            if param["list"] == "blocklist"
+            else ARBORAPS_TA_REST_ALLOWLISTED_HOSTS
+        )
 
         # Get IPs from requested list
         ret_val, response = self._make_rest_call(endpoint=endpoint, action_result=action_result)
@@ -358,7 +396,9 @@ class ArborApsConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        ips = response.pop("{}ed-hosts".format("blacklist" if param["list"] == "blocklist" else "whitelist"))
+        ips = response.pop(
+            "{}ed-hosts".format("blacklist" if param["list"] == "blocklist" else "whitelist")
+        )
         self.save_progress(f"ips: {ips}")
         response["hosts"] = ips
 
@@ -411,7 +451,10 @@ class ArborApsConnector(BaseConnector):
 
         # Delete IP from blocklist
         ret_val, response = self._make_rest_call(
-            endpoint=ARBORAPS_TA_REST_BLOCKLISTED_HOSTS, action_result=action_result, method="delete", params=params
+            endpoint=ARBORAPS_TA_REST_BLOCKLISTED_HOSTS,
+            action_result=action_result,
+            method="delete",
+            params=params,
         )
 
         # Something went wrong
@@ -468,7 +511,10 @@ class ArborApsConnector(BaseConnector):
 
         # Add IP in blocklist
         ret_val, response = self._make_rest_call(
-            endpoint=ARBORAPS_TA_REST_BLOCKLISTED_HOSTS, action_result=action_result, method="post", params=params
+            endpoint=ARBORAPS_TA_REST_BLOCKLISTED_HOSTS,
+            action_result=action_result,
+            method="post",
+            params=params,
         )
 
         # Something went wrong
@@ -526,7 +572,10 @@ class ArborApsConnector(BaseConnector):
 
         # Delete IP from allowlist
         ret_val, response = self._make_rest_call(
-            endpoint=ARBORAPS_TA_REST_ALLOWLISTED_HOSTS, action_result=action_result, method="delete", params=params
+            endpoint=ARBORAPS_TA_REST_ALLOWLISTED_HOSTS,
+            action_result=action_result,
+            method="delete",
+            params=params,
         )
 
         # Something went wrong
@@ -583,7 +632,10 @@ class ArborApsConnector(BaseConnector):
 
         # Add IP in allowlist
         ret_val, response = self._make_rest_call(
-            endpoint=ARBORAPS_TA_REST_ALLOWLISTED_HOSTS, action_result=action_result, method="post", params=params
+            endpoint=ARBORAPS_TA_REST_ALLOWLISTED_HOSTS,
+            action_result=action_result,
+            method="post",
+            params=params,
         )
 
         # Something went wrong
