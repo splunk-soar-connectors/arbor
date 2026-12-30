@@ -26,7 +26,7 @@ from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
 # Local imports
-from arboraps_consts import *
+import arboraps_consts as consts
 
 
 def _break_ip_address(cidr_ip_address):
@@ -75,11 +75,11 @@ class ArborApsConnector(BaseConnector):
         config = self.get_config()
 
         # Access values in asset config by the name
-        self._server_url = config[ARBORAPS_TA_CONFIG_SERVER_URL].strip("/")
-        self._username = config[ARBORAPS_TA_CONFIG_USERNAME]
-        self._password = config[ARBORAPS_TA_CONFIG_PASSWORD]
-        requested_verify_server_cert = config.get(ARBORAPS_TA_CONFIG_VERIFY_SSL) is not False
-        allow_insecure_tls = config.get(ARBORAPS_TA_CONFIG_ALLOW_INSECURE_TLS) is True
+        self._server_url = config[consts.ARBORAPS_TA_CONFIG_SERVER_URL].strip("/")
+        self._username = config[consts.ARBORAPS_TA_CONFIG_USERNAME]
+        self._password = config[consts.ARBORAPS_TA_CONFIG_PASSWORD]
+        requested_verify_server_cert = config.get(consts.ARBORAPS_TA_CONFIG_VERIFY_SSL) is not False
+        allow_insecure_tls = config.get(consts.ARBORAPS_TA_CONFIG_ALLOW_INSECURE_TLS) is True
         self._verify_server_cert = requested_verify_server_cert or not allow_insecure_tls
 
         if not requested_verify_server_cert and not allow_insecure_tls:
@@ -92,7 +92,7 @@ class ArborApsConnector(BaseConnector):
             )
 
         # Custom validation for IP address
-        self.set_validator(ARBORAPS_TA_PARAM_IP, self._is_ip)
+        self.set_validator(consts.ARBORAPS_TA_PARAM_IP, self._is_ip)
 
         return phantom.APP_SUCCESS
 
@@ -106,17 +106,17 @@ class ArborApsConnector(BaseConnector):
         try:
             ip_address, net_mask = _break_ip_address(cidr_ip_address)
         except Exception as e:
-            self.debug_print(ARBORAPS_INVALID_IP, e)
+            self.debug_print(consts.ARBORAPS_INVALID_IP, e)
             return False
 
         # Validate IP address
         if not phantom.is_ip(ip_address):
-            self.debug_print(ARBORAPS_INVALID_IP)
+            self.debug_print(consts.ARBORAPS_INVALID_IP)
             return False
 
         # Check if net mask is out of range
         if net_mask not in list(range(0, 33)):
-            self.debug_print(ARBORAPS_INVALID_IP)
+            self.debug_print(consts.ARBORAPS_INVALID_IP)
             return False
 
         return True
@@ -276,7 +276,7 @@ class ArborApsConnector(BaseConnector):
             )
 
         # In case of login, check for successful login
-        if endpoint == ARBORAPS_TA_REST_LOGIN:
+        if endpoint == consts.ARBORAPS_TA_REST_LOGIN:
             _, _ = self._process_response(r, action_result)
             if r.status_code == 200:
                 # In case of invalid credential
@@ -308,7 +308,7 @@ class ArborApsConnector(BaseConnector):
 
         # Make REST call
         ret_val, response = self._make_rest_call(
-            endpoint=ARBORAPS_TA_REST_LOGIN,
+            endpoint=consts.ARBORAPS_TA_REST_LOGIN,
             action_result=action_result,
             data={"username": self._username, "password": self._password},
             method="post",
@@ -331,7 +331,7 @@ class ArborApsConnector(BaseConnector):
 
         # Make REST call
         ret_val, _ = self._make_rest_call(
-            endpoint=ARBORAPS_TA_REST_LOGOUT, action_result=action_result
+            endpoint=consts.ARBORAPS_TA_REST_LOGOUT, action_result=action_result
         )
 
         # Something went wrong
@@ -349,18 +349,18 @@ class ArborApsConnector(BaseConnector):
 
         # Add an action result object to self (BaseConnector) to represent the action for this param
         action_result = self.add_action_result(ActionResult(dict(param)))
-        self.save_progress(ARBORAPS_TA_CONNECTION_TEST_MSG)
+        self.save_progress(consts.ARBORAPS_TA_CONNECTION_TEST_MSG)
 
         # Initiating login session
         ret_val, _ = self._login(action_result)
 
         # Something went wrong
         if phantom.is_fail(ret_val):
-            self.save_progress(f"{ARBORAPS_TEST_CONNECTIVITY_FAIL}")
+            self.save_progress(f"{consts.ARBORAPS_TEST_CONNECTIVITY_FAIL}")
             return action_result.get_status()
 
         # Return success
-        self.save_progress(ARBORAPS_TEST_CONNECTIVITY_PASS)
+        self.save_progress(consts.ARBORAPS_TEST_CONNECTIVITY_PASS)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_list_ips(self, param):
@@ -384,9 +384,9 @@ class ArborApsConnector(BaseConnector):
 
         # Prepare endpoint
         endpoint = (
-            ARBORAPS_TA_REST_BLOCKLISTED_HOSTS
+            consts.ARBORAPS_TA_REST_BLOCKLISTED_HOSTS
             if param["list"] == "blocklist"
-            else ARBORAPS_TA_REST_ALLOWLISTED_HOSTS
+            else consts.ARBORAPS_TA_REST_ALLOWLISTED_HOSTS
         )
 
         # Get IPs from requested list
@@ -427,12 +427,12 @@ class ArborApsConnector(BaseConnector):
             return action_result.get_status()
 
         # Get required parameter
-        ip_address, net_mask = _break_ip_address(param[ARBORAPS_TA_PARAM_IP])
+        ip_address, net_mask = _break_ip_address(param[consts.ARBORAPS_TA_PARAM_IP])
         if net_mask != 32:
-            ip_address = param[ARBORAPS_TA_PARAM_IP]
+            ip_address = param[consts.ARBORAPS_TA_PARAM_IP]
 
         # Prepare endpoint
-        endpoint = f"{ARBORAPS_TA_REST_BLOCKLISTED_HOSTS}{ip_address}/"
+        endpoint = f"{consts.ARBORAPS_TA_REST_BLOCKLISTED_HOSTS}{ip_address}/"
         self.save_progress(f"endpoint: {endpoint}")
 
         # Get blocklisted hosts
@@ -444,14 +444,16 @@ class ArborApsConnector(BaseConnector):
 
         # If IP is not present in blocklist
         if not response:
-            return action_result.set_status(phantom.APP_SUCCESS, ARBORAPS_ALREADY_UNBLOCKLISTED)
+            return action_result.set_status(
+                phantom.APP_SUCCESS, consts.ARBORAPS_ALREADY_UNBLOCKLISTED
+            )
 
         # Prepare params
         params = {"hostAddress": ip_address}
 
         # Delete IP from blocklist
         ret_val, response = self._make_rest_call(
-            endpoint=ARBORAPS_TA_REST_BLOCKLISTED_HOSTS,
+            endpoint=consts.ARBORAPS_TA_REST_BLOCKLISTED_HOSTS,
             action_result=action_result,
             method="delete",
             params=params,
@@ -461,7 +463,9 @@ class ArborApsConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        return action_result.set_status(phantom.APP_SUCCESS, ARBORAPS_UNBLOCKLISTED_SUCCESSFULLY)
+        return action_result.set_status(
+            phantom.APP_SUCCESS, consts.ARBORAPS_UNBLOCKLISTED_SUCCESSFULLY
+        )
 
     def _handle_blocklist_ip(self, param):
         """This function is used to blocklist IP or CIDR.
@@ -483,12 +487,12 @@ class ArborApsConnector(BaseConnector):
             return action_result.get_status()
 
         # Get required parameter
-        ip_address, net_mask = _break_ip_address(param[ARBORAPS_TA_PARAM_IP])
+        ip_address, net_mask = _break_ip_address(param[consts.ARBORAPS_TA_PARAM_IP])
         if net_mask != 32:
-            ip_address = param[ARBORAPS_TA_PARAM_IP]
+            ip_address = param[consts.ARBORAPS_TA_PARAM_IP]
 
         # Prepare endpoint
-        endpoint = f"{ARBORAPS_TA_REST_BLOCKLISTED_HOSTS}{ip_address}/"
+        endpoint = f"{consts.ARBORAPS_TA_REST_BLOCKLISTED_HOSTS}{ip_address}/"
         self.save_progress(f"endpoint: {endpoint}")
 
         # Get blocklisted hosts
@@ -504,14 +508,16 @@ class ArborApsConnector(BaseConnector):
             date_time = datetime.datetime.utcfromtimestamp(response["updateTime"])
             response["updatetimeISO"] = date_time.isoformat() + "Z"
             action_result.add_data(response)
-            return action_result.set_status(phantom.APP_SUCCESS, ARBORAPS_ALREADY_BLOCKLISTED)
+            return action_result.set_status(
+                phantom.APP_SUCCESS, consts.ARBORAPS_ALREADY_BLOCKLISTED
+            )
 
         # Prepare params
         params = {"hostAddress": ip_address}
 
         # Add IP in blocklist
         ret_val, response = self._make_rest_call(
-            endpoint=ARBORAPS_TA_REST_BLOCKLISTED_HOSTS,
+            endpoint=consts.ARBORAPS_TA_REST_BLOCKLISTED_HOSTS,
             action_result=action_result,
             method="post",
             params=params,
@@ -526,7 +532,9 @@ class ArborApsConnector(BaseConnector):
         response["updatetimeISO"] = date_time.isoformat() + "Z"
         action_result.add_data(response)
 
-        return action_result.set_status(phantom.APP_SUCCESS, ARBORAPS_BLOCKLISTED_SUCCESSFULLY)
+        return action_result.set_status(
+            phantom.APP_SUCCESS, consts.ARBORAPS_BLOCKLISTED_SUCCESSFULLY
+        )
 
     def _handle_unallowlist_ip(self, param):
         """This function is used to un-allowlist IP or CIDR.
@@ -548,12 +556,12 @@ class ArborApsConnector(BaseConnector):
             return action_result.get_status()
 
         # Get required parameter
-        ip_address, net_mask = _break_ip_address(param[ARBORAPS_TA_PARAM_IP])
+        ip_address, net_mask = _break_ip_address(param[consts.ARBORAPS_TA_PARAM_IP])
         if net_mask != 32:
-            ip_address = param[ARBORAPS_TA_PARAM_IP]
+            ip_address = param[consts.ARBORAPS_TA_PARAM_IP]
 
         # Prepare endpoint
-        endpoint = f"{ARBORAPS_TA_REST_ALLOWLISTED_HOSTS}{ip_address}/"
+        endpoint = f"{consts.ARBORAPS_TA_REST_ALLOWLISTED_HOSTS}{ip_address}/"
         self.save_progress(f"endpoint: {endpoint}")
 
         # Get allowlisted hosts
@@ -565,14 +573,16 @@ class ArborApsConnector(BaseConnector):
 
         # If IP is not present in allowlist
         if not response:
-            return action_result.set_status(phantom.APP_SUCCESS, ARBORAPS_ALREADY_UNALLOWLISTED)
+            return action_result.set_status(
+                phantom.APP_SUCCESS, consts.ARBORAPS_ALREADY_UNALLOWLISTED
+            )
 
         # Prepare params
         params = {"hostAddress": ip_address}
 
         # Delete IP from allowlist
         ret_val, response = self._make_rest_call(
-            endpoint=ARBORAPS_TA_REST_ALLOWLISTED_HOSTS,
+            endpoint=consts.ARBORAPS_TA_REST_ALLOWLISTED_HOSTS,
             action_result=action_result,
             method="delete",
             params=params,
@@ -582,7 +592,9 @@ class ArborApsConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        return action_result.set_status(phantom.APP_SUCCESS, ARBORAPS_UNALLOWLISTED_SUCCESSFULLY)
+        return action_result.set_status(
+            phantom.APP_SUCCESS, consts.ARBORAPS_UNALLOWLISTED_SUCCESSFULLY
+        )
 
     def _handle_allowlist_ip(self, param):
         """This function is used to allowlist IP or CIDR.
@@ -604,12 +616,12 @@ class ArborApsConnector(BaseConnector):
             return action_result.get_status()
 
         # Get required parameter
-        ip_address, net_mask = _break_ip_address(param[ARBORAPS_TA_PARAM_IP])
+        ip_address, net_mask = _break_ip_address(param[consts.ARBORAPS_TA_PARAM_IP])
         if net_mask != 32:
-            ip_address = param[ARBORAPS_TA_PARAM_IP]
+            ip_address = param[consts.ARBORAPS_TA_PARAM_IP]
 
         # Prepare endpoint
-        endpoint = f"{ARBORAPS_TA_REST_ALLOWLISTED_HOSTS}{ip_address}/"
+        endpoint = f"{consts.ARBORAPS_TA_REST_ALLOWLISTED_HOSTS}{ip_address}/"
         self.save_progress(f"endpoint: {endpoint}")
 
         # Get allowlisted hosts
@@ -625,14 +637,16 @@ class ArborApsConnector(BaseConnector):
             date_time = datetime.datetime.utcfromtimestamp(response["updateTime"])
             response["updatetimeISO"] = date_time.isoformat() + "Z"
             action_result.add_data(response)
-            return action_result.set_status(phantom.APP_SUCCESS, ARBORAPS_ALREADY_ALLOWLISTED)
+            return action_result.set_status(
+                phantom.APP_SUCCESS, consts.ARBORAPS_ALREADY_ALLOWLISTED
+            )
 
         # Prepare params
         params = {"hostAddress": ip_address}
 
         # Add IP in allowlist
         ret_val, response = self._make_rest_call(
-            endpoint=ARBORAPS_TA_REST_ALLOWLISTED_HOSTS,
+            endpoint=consts.ARBORAPS_TA_REST_ALLOWLISTED_HOSTS,
             action_result=action_result,
             method="post",
             params=params,
@@ -647,7 +661,9 @@ class ArborApsConnector(BaseConnector):
         response["updatetimeISO"] = date_time.isoformat() + "Z"
         action_result.add_data(response)
 
-        return action_result.set_status(phantom.APP_SUCCESS, ARBORAPS_ALLOWLISTED_SUCCESSFULLY)
+        return action_result.set_status(
+            phantom.APP_SUCCESS, consts.ARBORAPS_ALLOWLISTED_SUCCESSFULLY
+        )
 
     def handle_action(self, param):
         """This function gets current action identifier and calls member function of its own to handle the action.
