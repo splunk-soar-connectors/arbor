@@ -4,7 +4,7 @@ Publisher: Splunk community <br>
 Connector Version: 4.0.0 <br>
 Product Vendor: Arbor Networks <br>
 Product Name: Arbor Networks APS <br>
-Minimum Product Version: 4.9.39220
+Minimum Product Version: 7.0.0
 
 This app integrates with Arbor Networks APS to execute containment and corrective actions
 
