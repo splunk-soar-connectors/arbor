@@ -1,7 +1,7 @@
 # Arbor APS
 
 Publisher: Splunk community <br>
-Connector Version: 4.0.0 <br>
+Connector Version: 4.1.0 <br>
 Product Vendor: Arbor Networks <br>
 Product Name: Arbor Networks APS <br>
 Minimum Product Version: 7.0.0
